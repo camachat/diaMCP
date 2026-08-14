@@ -7,7 +7,7 @@ import datetime
 import platform
 from pathlib import Path
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver import MCPServer
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("diamcp")
@@ -21,13 +21,7 @@ sys.path.insert(0, str(APP_TOOLS_DIR))
 from base import ToolRegistry
 from builtin import register_builtin_tools
 
-mcp = FastMCP(
-    "do-it-all-mcp",
-    host="0.0.0.0",
-    port=8000,
-    stateless_http=True,
-    json_response=True,
-)
+mcp = MCPServer("do-it-all-mcp")
 
 
 @mcp.resource("diamcp://context/time")
@@ -111,7 +105,7 @@ def discover_user_tools():
 
 
 def register_tools():
-    """Register all tools from registry with FastMCP."""
+    """Register all tools from registry with MCPServer."""
     for name, tool_def in ToolRegistry.get_all().items():
         try:
             mcp.add_tool(
@@ -131,7 +125,7 @@ def main():
     logger.info(f"diaMCP Server starting on 0.0.0.0:8000")
     logger.info(f"Tools loaded: {len(ToolRegistry.get_all())}")
 
-    mcp.run(transport="streamable-http")
+    mcp.run(transport="streamable-http", host="0.0.0.0", port=8000, json_response=True, stateless_http=True)
 
 
 if __name__ == "__main__":
