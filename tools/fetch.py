@@ -15,6 +15,8 @@ from tools.base import WEB, tool
 HTML_TYPES = {"text/html", "application/xhtml+xml"}
 TEXT_TYPES = {"application/json", "application/xml", "application/rss+xml", "application/atom+xml"}
 RENDER_TIMEOUT_MS = 30_000
+# Pages with analytics or ads never go network-idle, so idle is awaited only briefly after load.
+SETTLE_TIMEOUT_MS = 3_000
 # Below this much extracted text an HTML page is probably rendered client-side.
 MIN_TEXT_CHARS = 200
 
@@ -58,6 +60,7 @@ def _render(url: str) -> tuple[str, str]:
     # Playwright is optional (heavy on some platforms), so it is imported only when needed.
     try:
         from playwright.sync_api import Error as PlaywrightError
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
         from playwright.sync_api import sync_playwright
     except ImportError as e:
         raise ToolError("render_js is unavailable: the playwright package is not installed") from e
@@ -78,9 +81,20 @@ def _render(url: str) -> tuple[str, str]:
         with sync_playwright() as p:
             browser = p.chromium.launch()
             try:
-                page = browser.new_page(user_agent=_web.USER_AGENT)
+                # Bot protection challenges the default "HeadlessChrome" User-Agent.
+                probe = browser.new_page()
+                user_agent = probe.evaluate("navigator.userAgent").replace("HeadlessChrome", "Chrome")
+                probe.close()
+
+                page = browser.new_page(user_agent=user_agent)
                 page.route("**/*", guard)
-                page.goto(url, wait_until="networkidle", timeout=RENDER_TIMEOUT_MS)
+                response = page.goto(url, wait_until="load", timeout=RENDER_TIMEOUT_MS)
+                if response and response.status >= 400:
+                    raise ToolError(f"HTTP {response.status} rendering {url}")
+                try:
+                    page.wait_for_load_state("networkidle", timeout=SETTLE_TIMEOUT_MS)
+                except PlaywrightTimeout:
+                    pass
                 return page.url, page.content()
             finally:
                 browser.close()

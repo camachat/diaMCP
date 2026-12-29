@@ -6,6 +6,7 @@ requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
     "cachetools>=8.0.5",
+    "curl-cffi>=0.17.1",
     "ddgs>=9.16.1",
     "httpx[http2]>=0.29.0",
     "mcp[cli]>=2.3.0",

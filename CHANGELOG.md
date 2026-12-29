@@ -8,6 +8,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- `curl_cffi` is a direct dependency (it was already installed through yfinance); the Brave API
+  client identifies itself as `diaMCP/2.0` instead of a browser
 - Playwright is imported only when `fetch_url(render_js=true)` is used, so it is an optional
   dependency (the FreeBSD port makes it the `RENDERJS` option)
 - Dependency floors lowered to versions available in FreeBSD ports (mcp 2.3.0, pypdf 6.21.4,
@@ -15,6 +17,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `.env.example` set an empty `DDGS_PROXY`, which made every DuckDuckGo search fail
+- `fetch_url` was blocked by Cloudflare bot challenges (HTTP 403, e.g. Phoronix): pages are now
+  fetched with `curl_cffi` impersonating Chrome, keeping IP pinning, redirect checks and size limits
+- `fetch_url(render_js=true)` timed out on pages that never go network-idle and announced itself
+  as `HeadlessChrome`; it now waits for `load` plus at most 3 s of idle, uses Chromium's own
+  User-Agent without "Headless", and reports HTTP error statuses instead of returning challenge pages
 
 ## [2.0.0] - 2026-12-28
 

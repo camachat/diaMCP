@@ -1,10 +1,8 @@
 import sys
 
 import pytest
-import respx
 from mcp.server.mcpserver.exceptions import ToolError
 
-from tests.conftest import PUBLIC_IP
 from tools.fetch import fetch_url
 
 ARTICLE = """<html><head><title>Test Article</title></head><body>
@@ -38,58 +36,51 @@ def make_pdf(text: str) -> bytes:
     return bytes(out)
 
 
-@respx.mock
-def test_html_extracts_main_content(dns):
-    respx.get(f"https://{PUBLIC_IP}/article").respond(200, html=ARTICLE)
-    out = fetch_url("https://example.com/article")
+HTML = {"content-type": "text/html; charset=utf-8"}
+
+
+def test_html_extracts_main_content(site):
+    site.routes["/article"] = (200, HTML, ARTICLE.encode())
+    out = fetch_url(site.url("/article"))
     assert "Title: Test Article" in out
     assert "quick brown fox" in out
     assert "Login" not in out
     assert "Copyright footer" not in out
 
 
-@respx.mock
-def test_paging_with_start_index(dns):
-    respx.get(f"https://{PUBLIC_IP}/article").respond(200, html=ARTICLE)
-    first = fetch_url("https://example.com/article", max_length=100)
+def test_paging_with_start_index(site):
+    site.routes["/article"] = (200, HTML, ARTICLE.encode())
+    first = fetch_url(site.url("/article"), max_length=100)
     assert "Call again with start_index=100" in first
-    second = fetch_url("https://example.com/article", max_length=100, start_index=100)
+    second = fetch_url(site.url("/article"), max_length=100, start_index=100)
     assert "[Showing characters 100-200" in second
-    assert respx.calls.call_count == 1  # second page served from cache
+    assert len(site.requests) == 1  # second page served from cache
 
     with pytest.raises(ToolError, match="past the end"):
-        fetch_url("https://example.com/article", start_index=10**6)
+        fetch_url(site.url("/article"), start_index=10**6)
 
 
-@respx.mock
-def test_pdf_text_is_extracted(dns):
-    respx.get(f"https://{PUBLIC_IP}/doc.pdf").respond(
-        200, content=make_pdf("Hello PDF world"), headers={"content-type": "application/pdf"}
-    )
-    out = fetch_url("https://example.com/doc.pdf")
+def test_pdf_text_is_extracted(site):
+    site.routes["/doc.pdf"] = (200, {"content-type": "application/pdf"}, make_pdf("Hello PDF world"))
+    out = fetch_url(site.url("/doc.pdf"))
     assert "<!-- page 1 -->" in out
     assert "Hello PDF world" in out
 
 
-@respx.mock
-def test_json_is_returned_as_text(dns):
-    respx.get(f"https://{PUBLIC_IP}/data").respond(200, json={"answer": 42})
-    assert '"answer"' in fetch_url("https://example.com/data")
+def test_json_is_returned_as_text(site):
+    site.routes["/data"] = (200, {"content-type": "application/json"}, b'{"answer": 42}')
+    assert '"answer"' in fetch_url(site.url("/data"))
 
 
-@respx.mock
-def test_unsupported_content_type(dns):
-    respx.get(f"https://{PUBLIC_IP}/bin").respond(
-        200, content=b"\x00\x01", headers={"content-type": "application/octet-stream"}
-    )
+def test_unsupported_content_type(site):
+    site.routes["/bin"] = (200, {"content-type": "application/octet-stream"}, b"\x00\x01")
     with pytest.raises(ToolError, match="Unsupported content type"):
-        fetch_url("https://example.com/bin")
+        fetch_url(site.url("/bin"))
 
 
-@respx.mock
-def test_script_only_page_suggests_render_js(dns):
-    respx.get(f"https://{PUBLIC_IP}/spa").respond(200, html="<html><body><div id=root></div><script>x()</script></body></html>")
-    assert "render_js=true" in fetch_url("https://example.com/spa")
+def test_script_only_page_suggests_render_js(site):
+    site.routes["/spa"] = (200, HTML, b"<html><body><div id=root></div><script>x()</script></body></html>")
+    assert "render_js=true" in fetch_url(site.url("/spa"))
 
 
 def test_render_js_refuses_private_target(dns):
