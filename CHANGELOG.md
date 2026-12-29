@@ -5,6 +5,46 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-28
+
+Focused on local web search and reading. Local file, shell, git and tool-creation tools were removed
+earlier (commit c2f2ba9), along with Docker packaging.
+
+### Added
+- `fetch_url`: main-content extraction to markdown (trafilatura), PDF text (pypdf), text/JSON/XML,
+  `start_index` paging with a 20 000-character default, and opt-in `render_js` via headless Chromium
+- `stock_quote`: Yahoo Finance quote and price history (yfinance)
+- Structured results (`SearchResults`, `ImageResults`, `VideoResults`) for all search tools
+- `search_text` retries DDGS once and falls back to Brave when `BRAVE_API_KEY` is set
+- Brave rate limiting (HTTP 429) is retried using `Retry-After` / `X-RateLimit-Reset`
+- 10-minute in-memory cache for searches and fetched pages
+- Optional bearer token (`MCP_AUTH_TOKEN`), `GET /health`, per-call logging of tool outcome and duration
+- `readOnlyHint` / `openWorldHint` tool annotations
+- Offline test suite (pytest + respx) and GitHub Actions workflow
+
+### Changed
+- MCP Python SDK v2; dependencies managed with `pyproject.toml` + `uv.lock` (replaces `requirements.txt`)
+- Binds to `127.0.0.1` by default (SDK DNS-rebinding protection); other addresses require `MCP_AUTH_TOKEN`
+- Tool modules load as the `tools.<name>` package, so they cannot shadow third-party packages
+- `@tool` takes `name`, `description` and `annotations`; schemas come from `Annotated` signatures
+- Expected failures raise `ToolError`, returning readable `isError` results
+- Brave search uses the shared httpx client (drops `requests`), returns web results by default,
+  unescapes HTML entities and honours `count` across categories
+- DDGS module renamed from `dux.py` to `duckduckgo.py`
+
+### Removed
+- `simple_search` (duplicate of `search_text`), `simple_fetch` and `extract_content` (replaced by `fetch_url`)
+- `search_books` (its only DDGS backend, Anna's Archive, is unreachable)
+
+### Fixed
+- Outbound fetches could reach loopback, LAN and cloud-metadata addresses (SSRF), including via
+  redirects and DNS rebinding; responses were read without a size limit
+- `calculate` used `eval` and could escape its sandbox; it now evaluates a whitelisted AST
+- `simple_fetch` failed on every request because HTTP/2 support was not installed
+- Parameter schemas were ignored by SDK v2, so clients saw no descriptions, enums or bounds
+- `get_time` returned a naive UTC timestamp
+- Built-in tools were registered twice; prompts referenced non-existent tools
+
 ## [1.0.0] - 2024-03-19
 
 ### Added
@@ -24,39 +64,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `greeting` - Generate personalized greetings (formal, casual, funny)
 - `add_numbers` - Add two numbers
 - `word_reverser` - Reverse words in a sentence
-
-## [Unreleased]
-
-### Added
-- **Dangerous command blocking** - `run_command` now blocks dangerous patterns:
-  - All `rm -rf` and `rm -r` commands (any path)
-  - `dd` to disk devices or root
-  - System commands: `shutdown`, `reboot`, `halt`, `poweroff`, `mkfs`, `init 0`
-  - `chmod 777` and `chmod -R 777`
-  - `curl | sh` and `wget | sh` (drive-by installs)
-  - Fork bombs (`:(){...}`)
-  - Path traversal detection (`..` outside workspace)
-  - Redirects to `/etc/passwd`, `/etc/shadow`
-- **Command blacklist management** - `manage_blacklist` tool to add/remove commands
-- **Session approval tracking** - `manage_approved` tool to list/clear approved commands
-- **Dangerous patterns info** - `get_dangerous_patterns` tool shows all blocked patterns
-- **Elicitation support** - Confirmation prompts for dangerous commands (works with MCP clients that support it)
-- **MCP Resources** - Expose context to LLM:
-  - `diamcp://context/time` - current datetime
-  - `diamcp://context/system` - system information
-  - `diamcp://workspace/summary` - workspace contents overview
-  - `diamcp://tools/list` - list of all available tools
-- **MCP Prompts** - Reusable prompt templates:
-  - `startup_context` - call get_time and get_system_info first
-  - `file_search_first` - use search_files before reading files
-  - `web_research` - web_search then web_fetch workflow
-  - `code_review` - steps for reviewing code
-- **Additional built-in tools**: `count_lines`, `download_file`, `file_info`, `create_directory`, `delete_file`, `run_python_script`
-
-### Known Issues
-- Custom tools may require LLM to refresh tool list on first load
-- Elicitation prompts do not work with llama.cpp webui (webui lacks MCP elicitation support)
-
-### Planned
-- Additional web research tools
-- MCP registry integration for easy tool discovery

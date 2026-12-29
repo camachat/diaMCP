@@ -1,0 +1,32 @@
+[project]
+name = "diamcp"
+version = "2.0.0"
+description = "Local MCP server for web search, web page reading and market quotes"
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "cachetools>=8.0.5",
+    "ddgs>=9.16.1",
+    "httpx[http2]>=0.29.0",
+    "mcp[cli]>=2.4.1",
+    "playwright>=1.66.1",
+    "pydantic>=2.14.4",
+    "pypdf>=7.4.2",
+    "selectolax>=1.0.2",
+    "trafilatura>=2.4.0",
+    "uvicorn>=0.58.0",
+    "yfinance>=1.9.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.0",
+    "respx>=0.23.1",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

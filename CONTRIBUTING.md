@@ -11,7 +11,7 @@ Thank you for your interest in contributing!
    - Expected behavior
    - Actual behavior
    - Steps to reproduce
-   - Environment details (OS, Docker version, etc.)
+   - Environment details (OS, Python and uv versions, etc.)
 
 ### Suggesting Features
 
@@ -38,7 +38,7 @@ Thank you for your interest in contributing!
 
 ### Documentation
 
-- Update README.md for user-facing changes
+- Update AGENTS.md for user-facing or tool changes, and CHANGELOG.md
 - Add code comments for complex logic
 - Update docstrings when changing function behavior
 
@@ -49,11 +49,15 @@ Thank you for your interest in contributing!
 git clone https://github.com/YOUR_USERNAME/diamcp.git
 cd diamcp
 
-# Build and run
-docker compose up --build
+# Install dependencies (uv.lock pins exact versions) and the browser for render_js
+uv sync
+uv run playwright install chromium
 
-# Run tests (when available)
-docker compose exec diamcp pytest
+# Run the server
+uv run --env-file .env server.py
+
+# Run the tests (offline)
+uv run pytest
 ```
 
 ## Questions?
