@@ -4,8 +4,6 @@ from typing import Annotated
 import trafilatura
 from cachetools.func import ttl_cache
 from mcp.server.mcpserver.exceptions import ToolError
-from playwright.sync_api import Error as PlaywrightError
-from playwright.sync_api import sync_playwright
 from pydantic import Field
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
@@ -57,6 +55,12 @@ def _pdf_to_text(body: bytes, url: str) -> str:
 def _render(url: str) -> tuple[str, str]:
     """Load `url` in headless Chromium and return the final URL and rendered HTML."""
     _web.check_url(url)
+    # Playwright is optional (heavy on some platforms), so it is imported only when needed.
+    try:
+        from playwright.sync_api import Error as PlaywrightError
+        from playwright.sync_api import sync_playwright
+    except ImportError as e:
+        raise ToolError("render_js is unavailable: the playwright package is not installed") from e
 
     def guard(route):
         request_url = route.request.url

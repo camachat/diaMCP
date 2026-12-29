@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Playwright is imported only when `fetch_url(render_js=true)` is used, so it is an optional
+  dependency (the FreeBSD port makes it the `RENDERJS` option)
+- Dependency floors lowered to versions available in FreeBSD ports (mcp 2.3.0, pypdf 6.21.4,
+  selectolax 0.4.8, playwright 1.58.0); the test suite passes on them with Python 3.15
+
+### Fixed
+- `.env.example` set an empty `DDGS_PROXY`, which made every DuckDuckGo search fail
+
 ## [2.0.0] - 2026-12-28
 
 Focused on local web search and reading. Local file, shell, git and tool-creation tools were removed

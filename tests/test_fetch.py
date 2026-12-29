@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 import respx
 from mcp.server.mcpserver.exceptions import ToolError
@@ -94,3 +96,9 @@ def test_render_js_refuses_private_target(dns):
     dns["intranet.example"] = "10.1.2.3"
     with pytest.raises(ToolError, match="non-public"):
         fetch_url("http://intranet.example/", render_js=True)
+
+
+def test_render_js_without_playwright(dns, monkeypatch):
+    monkeypatch.setitem(sys.modules, "playwright.sync_api", None)
+    with pytest.raises(ToolError, match="playwright package is not installed"):
+        fetch_url("https://example.com/", render_js=True)

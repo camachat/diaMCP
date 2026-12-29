@@ -18,6 +18,15 @@ Tools and dependencies are loaded at startup only: **restart the server** after 
 tool, and run `uv add <package>` (which updates `pyproject.toml` and `uv.lock`) before restarting
 when a tool needs a new dependency.
 
+### FreeBSD
+
+The `misc/py-diamcp` port installs the server to `/usr/local/share/diamcp`, a `diamcp` launcher,
+and an rc script; dependencies come from packages instead of `uv.lock`. Configure it with
+`/usr/local/etc/diamcp.env` (same variables as `.env.example`), then `sysrc diamcp_enable=YES` and
+`service diamcp start`. Playwright is the port's optional `RENDERJS` feature: without it,
+`fetch_url(render_js=true)` returns an error and everything else works. Keep dependency floors in
+`pyproject.toml` at versions available in FreeBSD ports.
+
 ### Environment
 
 | Variable | Default | Purpose |
